@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arrow IDE</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Menu Bar -->
+    <div id="menubar">
+      <div class="menu-item" onclick="toggleSidebar()" id="sidebar-toggle-menu">📁 Explorer</div>
+      <div class="menu-item" onclick="showSettings()">⚙️ Settings</div>
+      <div class="menu-item" onclick="toggleTheme()">🌓 Theme</div>
+      <div class="menu-item" onclick="newFile()">📄 New File</div>
+      <div class="menu-item" onclick="newFolderPrompt()">📁 New Folder</div>
+      <div class="menu-item" onclick="saveCurrentFile()">💾 Save (Ctrl+S)</div>
+      <div class="menu-item" onclick="toggleSplitView()">📑 Split View</div>
+      <div class="menu-item" onclick="toggleTerminal()">💻 Terminal</div>
+      <div class="menu-item" onclick="toggleAIPanel()" id="ai-panel-toggle-menu">🤖 AI Assistant</div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="container">
+      <!-- Sidebar Reopen Button (shown when collapsed) -->
+      <button id="sidebar-reopen-btn" class="panel-reopen-btn left hidden" onclick="toggleSidebar()" title="Show Explorer">
+        📁
+      </button>
+      
+      <!-- Left Sidebar - File Explorer -->
+      <div id="sidebar">
+        <div class="sidebar-header">
+          <h3>📁 Explorer</h3>
+          <div class="sidebar-actions">
+            <button onclick="refreshFileTree()" title="Refresh">🔄</button>
+            <button onclick="toggleSidebar()" title="Toggle">◀</button>
+          </div>
+        </div>
+        <div class="sidebar-search">
+          <input type="text" id="file-search" placeholder="Search files..." oninput="searchFiles(this.value)">
+        </div>
+        <div id="file-tree" class="file-tree"></div>
+      </div>
+
+      <!-- Center - Editor Area -->
+      <div id="editor-area">
+        <!-- Tab Bar -->
+        <div id="tab-bar">
+          <div id="tabs"></div>
+          <button id="run-btn" onclick="runCode()" title="Run Code (Ctrl+R)" class="run-button">
+            <span id="run-btn-text">▶ Run</span>
+            <span id="run-btn-spinner" class="spinner hidden"></span>
+          </button>
+          <button id="new-tab-btn" onclick="newFile()" title="New File">+</button>
+        </div>
+        
+        <!-- Editor Container -->
+        <div id="editor-container">
+          <div id="editor"></div>
+          <div id="editor-2" class="editor-split hidden"></div>
+        </div>
+
+        <!-- Terminal Panel -->
+        <div id="terminal-panel" class="hidden">
+          <div class="panel-header">
+            <span>💻 Terminal</span>
+            <button onclick="toggleTerminal()">✕</button>
+          </div>
+          <div id="terminal-content"></div>
+          <div id="terminal-input-container">
+            <span id="terminal-prompt">$</span>
+            <input type="text" id="terminal-input" onkeydown="handleTerminalInput(event)" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div id="status-bar">
+          <span id="status-file">No file open</span>
+          <span id="status-language"></span>
+          <span id="status-cursor">Ln 1, Col 1</span>
+          <span id="status-encoding">UTF-8</span>
+        </div>
+      </div>
+
+      <!-- Right Sidebar - AI Chat -->
+      <button id="ai-panel-reopen-btn" class="panel-reopen-btn right hidden" onclick="toggleAIPanel()" title="Show AI Assistant">
+        🤖
+      </button>
+      
+      <div id="ai-panel">
+        <div class="ai-header">
+          <h3>🤖 AI Assistant</h3>
+          <div class="ai-actions">
+            <button onclick="clearChat()" title="Clear Chat">🗑️</button>
+            <button onclick="toggleAIPanel()" title="Toggle">▶</button>
+          </div>
+        </div>
+        
+        <!-- Chat History -->
+        <div id="chat-history-list" class="chat-history-list">
+          <div class="chat-item active" data-chat-id="default" onclick="loadChat('default')">
+            <span>💬 Default Chat</span>
+            <button onclick="event.stopPropagation(); deleteChat('default')">✕</button>
+          </div>
+          <button onclick="newChat()" class="new-chat-btn">+ New Chat</button>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <!-- Chat Input -->
+        <div class="chat-input-container">
+          <div class="chat-input-header">
+            <button onclick="toggleContextMode()" id="context-toggle" title="Multi-file context">
+              📎 Context: Off
+            </button>
+          </div>
+          <textarea id="instruction" placeholder="Ask AI... (Ctrl+Enter to send)" 
+                    onkeydown="handleChatInput(event)"></textarea>
+          <div class="chat-input-actions">
+            <button onclick="askAI()" id="ask-btn">
+              <span id="ask-btn-text">Send</span>
+              <span id="ask-btn-spinner" class="spinner hidden"></span>
+            </button>
+            <button onclick="clearChat()">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>⚙️ Settings</h2>
+          <button onclick="closeSettings()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-group">
+            <label>Theme:</label>
+            <select id="theme-select" onchange="changeTheme(this.value)">
+              <option value="vs-dark">Dark</option>
+              <option value="vs">Light</option>
+              <option value="hc-black">High Contrast Dark</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label>Font Size:</label>
+            <input type="number" id="font-size" min="10" max="30" value="14" onchange="changeFontSize(this.value)">
+          </div>
+          <div class="setting-group">
+            <label>Tab Size:</label>
+            <input type="number" id="tab-size" min="1" max="8" value="4" onchange="changeTabSize(this.value)">
+          </div>
+          <div class="setting-group">
+            <label>
+              <input type="checkbox" id="word-wrap" onchange="toggleWordWrap(this.checked)"> Word Wrap
+            </label>
+          </div>
+          <div class="setting-group">
+            <label>
+              <input type="checkbox" id="minimap" onchange="toggleMinimap(this.checked)" checked> Minimap
+            </label>
+          </div>
+          <div class="setting-group">
+            <label>
+              <input type="checkbox" id="line-numbers" onchange="toggleLineNumbers(this.checked)" checked> Line Numbers
+            </label>
+          </div>
+          <div class="setting-group">
+            <button onclick="viewErrors()" style="width: 100%; padding: 8px; margin-top: 10px;">📋 View Error Log</button>
+            <button onclick="clearErrors()" style="width: 100%; padding: 8px; margin-top: 5px; background: #d32f2f;">🗑️ Clear Error Log</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Log Modal -->
+    <div id="error-modal" class="modal hidden">
+      <div class="modal-content" style="max-width: 90%; max-height: 90vh;">
+        <div class="modal-header">
+          <h2>📋 Error Log</h2>
+          <button onclick="closeErrorModal()">✕</button>
+        </div>
+        <div class="modal-body" style="overflow: auto; max-height: calc(90vh - 100px);">
+          <pre id="error-content" style="white-space: pre-wrap; font-family: monospace; font-size: 12px; background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 4px; margin: 0;">Loading errors...</pre>
+        </div>
+        <div class="modal-footer" style="padding: 10px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; justify-content: flex-end;">
+          <button onclick="refreshErrors()">🔄 Refresh</button>
+          <button onclick="closeErrorModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+  </div>
+
+  <script src="https://unpkg.com/monaco-editor@latest/min/vs/loader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

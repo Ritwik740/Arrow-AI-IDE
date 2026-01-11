@@ -1,0 +1,27 @@
+# Environment variables
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+backend/env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Error logs
+backend/error.txt
+
+# OS
+.DS_Store
+Thumbs.db
